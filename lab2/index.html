@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة X O العصرية</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #6C63FF;
+            --secondary-color: #FF6584;
+            --bg-gradient: linear-gradient(135deg, #2b1055, #7597de);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: 1px solid rgba(255, 255, 255, 0.2);
+            --text-color: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        /* --- الحاويات الرئيسية --- */
+        .container {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            border: var(--glass-border);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            margin-bottom: 2rem;
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* --- الشاشات (البداية واللعب) --- */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        /* --- عناصر التحكم والإدخال --- */
+        .input-group {
+            margin-bottom: 1rem;
+            text-align: right;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: bold;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            background: rgba(255, 255, 255, 0.9);
+            font-size: 1rem;
+            color: #333;
+        }
+
+        .btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 1rem;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(108, 99, 255, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(108, 99, 255, 0.6);
+        }
+
+        .btn-secondary {
+            background: var(--secondary-color);
+            box-shadow: 0 4px 15px rgba(255, 101, 132, 0.4);
+        }
+
+        /* --- لوحة اللعب --- */
+        .status-display {
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .cell {
+            background: rgba(255, 255, 255, 0.15);
+            aspect-ratio: 1;
+            border-radius: 10px;
+            border: var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .cell:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .cell.x { color: #8BE9FD; text-shadow: 0 0 10px #8BE9FD; }
+        .cell.o { color: #FF79C6; text-shadow: 0 0 10px #FF79C6; }
+
+        /* --- التذييل الإجباري --- */
+        footer {
+            margin-top: auto;
+            background: rgba(0, 0, 0, 0.8);
+            width: 100%;
+            padding: 1.5rem;
+            text-align: center;
+            color: #ccc;
+            border-top: 2px solid var(--primary-color);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        footer strong {
+            color: #fff;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        /* --- Animations --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 480px) {
+            h1 { font-size: 2rem; }
+            .container { padding: 1.5rem; width: 95%; }
+            .cell { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="start-screen" class="screen active">
+            <h1>لعبة X O</h1>
+            
+            <div class="input-group">
+                <label for="game-mode">نظام اللعب:</label>
+                <select id="game-mode" onchange="togglePlayerInput()">
+                    <option value="single">لاعب واحد (ضد الكمبيوتر)</option>
+                    <option value="multi">لاعبين (ضد صديق)</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label>اسم اللاعب (X):</label>
+                <input type="text" id="player1-name" placeholder="أدخل اسمك" value="اللاعب 1">
+            </div>
+
+            <div class="input-group" id="player2-group" style="display: none;">
+                <label>اسم اللاعب (O):</label>
+                <input type="text" id="player2-name" placeholder="اسم المنافس" value="اللاعب 2">
+            </div>
+
+            <button class="btn" onclick="startGame()">ابدأ اللعب</button>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div class="status-display" id="status-text">دور: اللاعب 1 (X)</div>
+            
+            <div class="game-grid">
+                <div class="cell" onclick="handleCellClick(this, 0)"></div>
+                <div class="cell" onclick="handleCellClick(this, 1)"></div>
+                <div class="cell" onclick="handleCellClick(this, 2)"></div>
+                <div class="cell" onclick="handleCellClick(this, 3)"></div>
+                <div class="cell" onclick="handleCellClick(this, 4)"></div>
+                <div class="cell" onclick="handleCellClick(this, 5)"></div>
+                <div class="cell" onclick="handleCellClick(this, 6)"></div>
+                <div class="cell" onclick="handleCellClick(this, 7)"></div>
+                <div class="cell" onclick="handleCellClick(this, 8)"></div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="resetGame()">إعادة اللعبة</button>
+            <button class="btn" onclick="backToMenu()" style="background: transparent; border: 1px solid white; margin-top: 10px;">العودة للقائمة</button>
+        </div>
+    </div>
+
+    <footer>
+        <strong>Student Name: MOHAMMED SHAKIR JAZI ALHAKAMI (محمد شاكر جازي الحكمي)</strong>
+        <div>Student ID: 446004970</div>
+        <div>Supervised by: Mohammed Ahmed Jabali</div>
+    </footer>
+
+    <script>
+        // --- متغيرات اللعبة ---
+        let gameActive = true;
+        let currentPlayer = "X";
+        let gameState = ["", "", "", "", "", "", "", "", ""];
+        let isSinglePlayer = true;
+        let playerXName = "";
+        let playerOName = "";
+
+        // مجموعات الفوز
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // أفقي
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // عمودي
+            [0, 4, 8], [2, 4, 6]             // قطري
+        ];
+
+        // --- عناصر DOM ---
+        const statusText = document.getElementById('status-text');
+        const cells = document.querySelectorAll('.cell');
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+
+        // --- وظائف التحكم في الواجهة ---
+        function togglePlayerInput() {
+            const mode = document.getElementById('game-mode').value;
+            const p2Group = document.getElementById('player2-group');
+            if (mode === 'multi') {
+                p2Group.style.display = 'block';
+                isSinglePlayer = false;
+            } else {
+                p2Group.style.display = 'none';
+                isSinglePlayer = true;
+            }
+        }
+
+        function startGame() {
+            playerXName = document.getElementById('player1-name').value || "اللاعب 1";
+            
+            if (isSinglePlayer) {
+                playerOName = "الكمبيوتر";
+            } else {
+                playerOName = document.getElementById('player2-name').value || "اللاعب 2";
+            }
+
+            gameState = ["", "", "", "", "", "", "", "", ""];
+            gameActive = true;
+            currentPlayer = "X";
+            
+            // تنظيف الشبكة
+            cells.forEach(cell => {
+                cell.innerHTML = "";
+                cell.classList.remove('x', 'o', 'pop');
+            });
+
+            updateStatus();
+            
+            startScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+        }
+
+        function backToMenu() {
+            gameScreen.classList.remove('active');
+            startScreen.classList.add('active');
+        }
+
+        function updateStatus() {
+            const currentName = currentPlayer === "X" ? playerXName : playerOName;
+            statusText.innerText = `الدور على: ${currentName} (${currentPlayer})`;
+            statusText.style.color = currentPlayer === "X" ? "#8BE9FD" : "#FF79C6";
+        }
+
+        // --- منطق اللعبة ---
+        function handleCellClick(clickedCell, clickedCellIndex) {
+            // التحقق من صلاحية الحركة
+            if (gameState[clickedCellIndex] !== "" || !gameActive) {
+                return;
+            }
+
+            handlePlayerMove(clickedCell, clickedCellIndex);
+            
+            // دور الكمبيوتر في وضع اللعب الفردي
+            if (isSinglePlayer && gameActive && currentPlayer === "O") {
+                statusText.innerText = "جاري تفكير الكمبيوتر...";
+                setTimeout(makeComputerMove, 700); // تأخير بسيط لواقعية اللعب
+            }
+        }
+
+        function handlePlayerMove(cell, index) {
+            gameState[index] = currentPlayer;
+            cell.innerHTML = currentPlayer;
+            cell.classList.add(currentPlayer.toLowerCase(), 'pop'); // إضافة فئة للتلوين والأنيميشن
+
+            checkResult();
+        }
+
+        function makeComputerMove() {
+            if (!gameActive) return;
+
+            // ذكاء اصطناعي بسيط: يختار خانة عشوائية فارغة
+            let availableIndices = [];
+            gameState.forEach((cell, index) => {
+                if (cell === "") availableIndices.push(index);
+            });
+
+            if (availableIndices.length > 0) {
+                const randomIndex = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+                const cell = cells[randomIndex];
+                handlePlayerMove(cell, randomIndex);
+            }
+        }
+
+        function checkResult() {
+            let roundWon = false;
+
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = gameState[winCondition[0]];
+                let b = gameState[winCondition[1]];
+                let c = gameState[winCondition[2]];
+
+                if (a === '' || b === '' || c === '') {
+                    continue;
+                }
+                if (a === b && b === c) {
+                    roundWon = true;
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                const winnerName = currentPlayer === "X" ? playerXName : playerOName;
+                statusText.innerHTML = `🎉 الفائز هو: <strong>${winnerName}</strong>! 🎉`;
+                statusText.style.color = "#50fa7b";
+                gameActive = false;
+                return;
+            }
+
+            let roundDraw = !gameState.includes("");
+            if (roundDraw) {
+                statusText.innerText = "🤝 تعادل!";
+                statusText.style.color = "#f1fa8c";
+                gameActive = false;
+                return;
+            }
+
+            // تبديل اللاعب
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            updateStatus();
+        }
+
+        function resetGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
